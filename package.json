@@ -1,0 +1,54 @@
+{
+  "name": "local-hostroot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.js",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0"
+  },
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "真 Root 控制台",
+      "en": "Host Root"
+    },
+    "icon": "terminal",
+    "capabilities": ["host-root"],
+    "contributes": {
+      "composer.actions": [
+        {
+          "id": "root-open",
+          "label": "Root 控制台",
+          "icon": "terminal"
+        },
+        {
+          "id": "root-auth",
+          "label": "授权 Root",
+          "icon": "power"
+        }
+      ],
+      "composer.strip": [
+        {
+          "id": "root-strip",
+          "icon": "terminal",
+          "text": "Root · 检查中",
+          "panel": "root"
+        }
+      ],
+      "panels": [
+        {
+          "id": "root",
+          "title": "真 Root 控制台",
+          "icon": "terminal",
+          "placement": ["session.tab", "features", "chat.panel"]
+        }
+      ]
+    }
+  }
+}
