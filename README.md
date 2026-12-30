@@ -8,7 +8,6 @@
 2. 面板里的「授权 Root」是 App 原生的 `hostRoot` 效果：App 自己调用 `su`（管理器里已给 dsh-go 授权时自动通过），连接宿主 uid 0 守护进程，并启动 Root 桥。
 3. 插件读取 App 写进容器的 `/var/lib/dsh-app/root/bridge.json`，通过抽象 socket 调用 `root.exec` / `root.fs.*`。
 4. 插件把四个工具注册给模型：`root_exec`、`root_status`、`root_read`、`root_write`，并注入一段系统提示说明用法。
-5. 额外注册一个 stdio MCP 服务 `hostroot`，供 Claude / Codex 等外部 Agent 后端复用同样的 Root 工具。
 
 ## 使用
 
@@ -44,6 +43,14 @@ AI 审查通过后，插件的 `tools/pre-execute` 钩子直接放行，不再�
 
 插件不能修改 App 的 Root 策略（App 原生安全设计，Root 桥不接受策略变更）。在面板点「Root 设置」，把策略改成「限时会话」，之后 AI 审查通过就会直接执行；会话到期后再确认一次即可。
 
+## 安全边界
+
+- 模型只暴露四个工具：`root_exec`、`root_status`、`root_read`、`root_write`。
+- `root_exec` / `root_read` / `root_write` 的 `execute` 入口都会校验本次调用的审查令牌；没有经过插件的 `tools/pre-execute` 审查，或令牌过期、工具不匹配，直接抛错，不会执行。
+- 不注册 MCP、不提供任何旁路工具；外部后端不能用这个插件绕过审查直接调用 Root 桥。
+- 面板里的命令也先审查；未放行时停在待确认，必须由用户点「允许这一次」才执行。
+- 审查模型不可用或输出无法解析时 fail-closed，按未放行处理。
+
 ## 面板
 
 - 状态指标：Root 状态、授权策略、会话剩余时间。
@@ -65,5 +72,4 @@ AI 审查通过后，插件的 `tools/pre-execute` 钩子直接放行，不再�
 - `lib/index.js`：面板、模型工具、系统提示、MCP 注册
 - `lib/root-bridge.js`：App Root 桥客户端（握手、调用、取消、超时）
 - `lib/review.js`：关键词扫描、审查提示词、模型输出解析、高亮 spans
-- `mcp/server.mjs`：给外部后端用的 stdio MCP 服务
 - `package.json` / `cordis.patch.yml`：dsh-go 清单与 Cordis 组合
